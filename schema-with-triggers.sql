@@ -1225,6 +1225,52 @@ CREATE TABLE `user_item` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `game_wallet`
+--
+
+DROP TABLE IF EXISTS `game_wallet`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `game_wallet` (
+  `walletID` int NOT NULL AUTO_INCREMENT,
+  `userID` int NOT NULL,
+  `game` varchar(64) NOT NULL,
+  `balance` int NOT NULL DEFAULT '0',
+  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`walletID`),
+  UNIQUE KEY `game_wallet_user_game` (`userID`,`game`),
+  CONSTRAINT `game_wallet_userID_fk` FOREIGN KEY (`userID`) REFERENCES `user` (`userID`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `game_wallet_transaction`
+--
+
+DROP TABLE IF EXISTS `game_wallet_transaction`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `game_wallet_transaction` (
+  `transactionID` int NOT NULL AUTO_INCREMENT,
+  `userID` int NOT NULL,
+  `game` varchar(64) NOT NULL,
+  `eventID` varchar(64) NOT NULL,
+  `transactionType` enum('reward','purchase') NOT NULL,
+  `amount` int NOT NULL,
+  `balanceAfter` int NOT NULL,
+  `sourceReference` varchar(255) DEFAULT NULL,
+  `itemID` int DEFAULT NULL,
+  `createdAt` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`transactionID`),
+  UNIQUE KEY `game_wallet_transaction_event` (`userID`,`game`,`eventID`),
+  KEY `game_wallet_transaction_itemID` (`itemID`),
+  CONSTRAINT `game_wallet_transaction_userID_fk` FOREIGN KEY (`userID`) REFERENCES `user` (`userID`) ON DELETE CASCADE,
+  CONSTRAINT `game_wallet_transaction_itemID_fk` FOREIGN KEY (`itemID`) REFERENCES `item` (`itemID`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `user_preferences`
 --
 
