@@ -33,8 +33,12 @@ if [ -n "$img" ]; then
 else
   echo "FAIL  no files in ~/elle-files/media/images"; fails=$((fails + 1))
 fi
-check "game file (Audibelle loader)" 200 "$(code "$site/elle/games/Audibelle/AudibELLE-WebGL.loader.js")"
-check "game file (AnimELLE wasm)" 200 "$(code "$site/elle/games/AnimELLE-Crossing/Build.wasm")"
+# templates/middleware.ts sends /elle/games/* to the login page unless the
+# browser has a currentUser cookie that hasn't expired, as a logged-in browser does.
+login_cookie='currentUser={"expiredAt":99999999999999}'
+check "game file without login goes to login" 307 "$(code "$site/elle/games/Audibelle/AudibELLE-WebGL.loader.js")"
+check "game file (Audibelle loader)" 200 "$(code -b "$login_cookie" "$site/elle/games/Audibelle/AudibELLE-WebGL.loader.js")"
+check "game file (AnimELLE wasm)" 200 "$(code -b "$login_cookie" "$site/elle/games/AnimELLE-Crossing/Build.wasm")"
 check "tutorial video" 200 "$(code "$site/elle/static/videos/AudibELLETutorial.mp4")"
 check "Tito music" 200 "$(code "$site/elle/TitoAudios/techno.mp3")"
 
