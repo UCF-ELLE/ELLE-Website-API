@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart the Tito language model (daily)
+
+[Timer]
+# The old server did this every night because llama-server's cache fills up.
+OnCalendar=*-*-* 02:00:00
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

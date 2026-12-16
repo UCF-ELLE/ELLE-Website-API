@@ -53,3 +53,9 @@ templates/.next/trace
 *.framework.js
 *.loader.js
 *.wasm
+
+# Deployment scripts are tracked despite the *sh rule above.
+!deploy/*.sh
+!deploy/**/*.sh
+# Docker reads .dockerignore; the tracked copy is .containerignore (Podman).
+.dockerignore

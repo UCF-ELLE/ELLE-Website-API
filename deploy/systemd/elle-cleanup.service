@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete expired Talking With Tito voice files
+
+[Service]
+Type=oneshot
+ExecStart=%h/elle-app/deploy/cleanup.sh

@@ -1,0 +1,22 @@
+[Unit]
+Description=ELLE website (Next.js)
+
+[Container]
+ContainerName=elle-web
+# Built by deploy/update.sh.
+Image=localhost/elle-web:current
+Network=elle.network
+PublishPort=127.0.0.1:3001:3001
+UserNS=keep-id:uid=1000,gid=1000
+# Not in git: the Unity game builds and the tutorial videos.
+Volume=%h/elle-files/games:/app/public/games:ro
+Volume=%h/elle-files/videos:/app/public/static/videos:ro
+# Health: the home page answers. Shown by `podman ps`; nothing restarts on it.
+HealthCmd=["node","-e","fetch('http://127.0.0.1:3001/elle/home',{signal:AbortSignal.timeout(10000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+HealthStartPeriod=30s
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

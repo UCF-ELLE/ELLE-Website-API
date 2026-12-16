@@ -1,0 +1,18 @@
+[Unit]
+Description=ELLE grammar checker for Talking With Tito (LanguageTool)
+
+[Container]
+ContainerName=elle-languagetool
+# Built by deploy/update.sh.
+Image=localhost/elle-languagetool:current
+Network=elle.network
+PodmanArgs=--memory=2g --cpus=2
+# bash: the image has no curl or wget, and /dev/tcp is a bash feature.
+HealthCmd=["bash","-c","exec 3<>/dev/tcp/127.0.0.1/8082"]
+HealthStartPeriod=60s
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

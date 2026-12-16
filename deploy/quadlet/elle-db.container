@@ -1,0 +1,36 @@
+[Unit]
+Description=ELLE database
+
+[Container]
+ContainerName=elle-db
+# Pinned on purpose; upgrade by hand (dump, change tag, restart, verify).
+# 8.4 LTS: the old server ran 8.0, which reached end of life in April 2026.
+Image=docker.io/library/mysql:8.4.13
+Network=elle.network
+EnvironmentFile=%h/.config/elle/db.env
+# The old server ran on New York time; NOW() and CURDATE() in the app depend on it.
+Environment=TZ=America/New_York
+Volume=elle-db-data:/var/lib/mysql
+Volume=%h/elle-app/deploy/mysql/elle.cnf:/etc/mysql/conf.d/elle.cnf:ro
+Volume=%h/elle-app/deploy/mysql/ready.sh:/usr/local/bin/elle-db-ready:ro
+# Liveness: does mysqld answer at all? If not for 3 checks in a row (about 2 min),
+# Podman kills the container and Restart=always starts it again. No login:
+# mysqladmin ping counts "access denied" as alive. --connect-timeout bounds the
+# check, because Podman 4.9 does not enforce HealthTimeout.
+HealthCmd=["mysqladmin","--connect-timeout=5","ping","--silent"]
+HealthInterval=30s
+HealthTimeout=10s
+HealthRetries=3
+HealthStartPeriod=300s
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+# Stay "starting" until MySQL answers over TCP (deploy/mysql/ready.sh), so the
+# API (After=elle-db.service) never starts against a database that isn't ready.
+ExecStartPost=/bin/sh -c 'for i in $(seq 120); do /usr/bin/podman exec elle-db sh /usr/local/bin/elle-db-ready && exit 0; sleep 1; done; exit 1'
+# Allows for pulling the image on the first start.
+TimeoutStartSec=600
+
+[Install]
+WantedBy=default.target

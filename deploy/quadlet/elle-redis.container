@@ -1,0 +1,16 @@
+[Unit]
+Description=ELLE cache (Redis)
+
+[Container]
+ContainerName=elle-redis
+Image=docker.io/library/redis:7.4.7-alpine
+Network=elle.network
+# A cache only: no saving to disk, bounded memory.
+Exec=redis-server --save "" --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru
+HealthCmd=["redis-cli","ping"]
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

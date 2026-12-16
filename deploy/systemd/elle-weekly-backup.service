@@ -1,0 +1,6 @@
+[Unit]
+Description=Weekly ELLE backup copy to /backups (for tape)
+
+[Service]
+Type=oneshot
+ExecStart=%h/elle-app/deploy/weekly-backup.sh
