@@ -220,53 +220,42 @@ class SearchSessions(Resource):
             conn = mysql.connect()
             cursor = conn.cursor()
 
-            # If any data is not provided, change it to a regular expression
-            # that selects everything in order to ignore that as a condition
-            # "REGEXP '.*'" selects everything
-            if not data['moduleID'] or data['moduleID'] == '':
-                data['moduleID'] = "REGEXP '.*'"
-            else:
-                data['moduleID'] = "= '" + str(data['moduleID']) + "'"
-
-            if not data['userName'] or data['userName'] == '':
-                data['userName'] = "REGEXP '.*'"
-            else:
-                data['userName'] = data['userName'].split("'")
-                data['userName'] = data['userName'][0]
-                data['userName'] = "= '" + str(data['userName']) + "'"
-            
+            # Build the WHERE clause from the filters given; values are always passed as parameters
+            conditions = []
+            params = []
+            if data['moduleID']:
+                conditions.append("`session`.`moduleID` = %s")
+                params.append(int(data['moduleID']))
+            if data['userName']:
+                conditions.append("`user`.`userName` = %s")
+                params.append(data['userName'])
             # Students (and TAs) cannot pull another user's session data
             if permission != 'su' and permission != 'pf':
-                data['userID'] = "= '" + str(user_id) + "'"
-            elif data['userID'] and data['userID'] != '':
-                data['userID'] = "= '" + str(data['userID']) + "'"
+                conditions.append("`session`.`userID` = %s")
+                params.append(int(user_id))
+            elif data['userID']:
+                conditions.append("`session`.`userID` = %s")
+                params.append(int(data['userID']))
+            # (the old "REGEXP '.*'" filters also left out rows where these were NULL)
+            if data['platform']:
+                conditions.append("`session`.`platform` = %s")
+                params.append(data['platform'])
             else:
-                data['userID'] = "REGEXP '.*'"
-
-            if not data['platform'] or data['platform'] == '':
-                data['platform'] = "REGEXP '.*'"
+                conditions.append("`session`.`platform` IS NOT NULL")
+            if data['sessionDate']:
+                conditions.append("`session`.`sessionDate` = %s")
+                params.append(data['sessionDate'])
             else:
-                data['platform'] = data['platform'].split("'")
-                data['platform'] = data['platform'][0]
-                data['platform'] = "= '" + str(data['platform']) + "'"
+                conditions.append("`session`.`sessionDate` IS NOT NULL")
 
-            if not data['sessionDate'] or data['sessionDate'] == '':
-                data['sessionDate'] = "REGEXP '.*'"
-            else:
-                data['sessionDate'] = data['sessionDate'].split("'")
-                data['sessionDate'] = data['sessionDate'][0]
-                data['sessionDate'] = "= '" + str(data['sessionDate']) + "'"
-
-            query = f"""SELECT `session`.*, `module`.`name` from `session`
+            query = """SELECT `session`.*, `module`.`name` from `session`
                     INNER JOIN `module` on `module`.`moduleID` = `session`.`moduleID`
-                    INNER JOIN `user` on `user`.`userID` = `session`.`userID`
-                    WHERE `session`.`moduleID` {data['moduleID']}
-                    AND `user`.`userName` {data['userName']}
-                    AND `session`.`userID` {data['userID']} 
-                    AND `session`.`platform` {data['platform']}
-                    AND `session`.`sessionDate` {data['sessionDate']} ORDER BY `session`.`sessionID` ASC"""
+                    INNER JOIN `user` on `user`.`userID` = `session`.`userID`"""
+            if conditions:
+                query += " WHERE " + " AND ".join(conditions)
+            query += " ORDER BY `session`.`sessionID` ASC"
 
-            results = getFromDB(query, None, conn, cursor)
+            results = getFromDB(query, tuple(params) if params else None, conn, cursor)
             records = []
             if results and results[0]:
                 for session in results:

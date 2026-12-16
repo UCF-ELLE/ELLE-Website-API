@@ -77,31 +77,34 @@ class LoggedAnswer(Resource):
             conn = mysql.connect()
             cursor = conn.cursor()
 
-            if not data['moduleID'] or data['moduleID'] == "":
-                module_exp = "REGEXP '.*'"
-            else:
-                data['moduleID'] = data['moduleID'].split("'")
-                data['moduleID'] = data['moduleID'][0]
-                module_exp = " = " + str(data['moduleID'])
-            
-            if not data['sessionID'] or data['sessionID'] == "":
-                sessionID = "REGEXP '.*'"
-            else:
-                data['sessionID'] = data['sessionID'].split("'")
-                data['sessionID'] = data['sessionID'][0]
-                sessionID = " = " + str(data['sessionID'])
-            
-            #TODO: STUDENT USERS CAN ONLY PULL THEIR OWN RECORDS, ONLY ADMINS AND SUPER USERS
-            # CAN REQUEST OTHER STUDENTS' OR ALL SESSIONS
-            if (not data['userID'] or data['userID'] == "") and (permission == 'pf' or permission == 'su'):
-                user_exp = "REGEXP '.*'"
-            elif (permission == 'pf' or permission == 'su'):
-                user_exp = " = " + int(data['userID'])
-            else:
-                user_exp = " = " + int(user_id)
-            
-            get_questions_query = f"SELECT DISTINCT `sessionID` FROM `session` WHERE `moduleID` {module_exp} AND userID {user_exp} AND sessionID {sessionID}"
-            session_id_list = getFromDB(get_questions_query, None, conn, cursor)
+            # Filters are passed as parameters; non-numeric IDs are rejected
+            conditions = []
+            params = []
+            try:
+                # (the old "REGEXP '.*'" filters also left out rows where the column was NULL)
+                if data['moduleID']:
+                    conditions.append("`moduleID` = %s")
+                    params.append(int(data['moduleID']))
+                else:
+                    conditions.append("`moduleID` IS NOT NULL")
+                if data['sessionID']:
+                    conditions.append("`sessionID` = %s")
+                    params.append(int(data['sessionID']))
+                # Students can only pull their own records; professors and superusers may pick a user
+                if permission == 'pf' or permission == 'su':
+                    if data['userID']:
+                        conditions.append("`userID` = %s")
+                        params.append(int(data['userID']))
+                else:
+                    conditions.append("`userID` = %s")
+                    params.append(int(user_id))
+            except (TypeError, ValueError):
+                return errorMessage("moduleID, sessionID and userID must be numbers"), 400
+
+            get_questions_query = "SELECT DISTINCT `sessionID` FROM `session`"
+            if conditions:
+                get_questions_query += " WHERE " + " AND ".join(conditions)
+            session_id_list = getFromDB(get_questions_query, tuple(params) if params else None, conn, cursor)
 
             get_logged_answer_query = "SELECT `logged_answer`.*, `term`.`front`, `deleted_term`.`front` FROM `logged_answer` \
                                     LEFT JOIN `term` ON `term`.`termID` = `logged_answer`.`termID` \

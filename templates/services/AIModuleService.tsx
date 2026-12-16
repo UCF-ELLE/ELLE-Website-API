@@ -64,7 +64,7 @@ export default class AIModuleService {
     public constructor() {
         this.instance = axios.create({
             // baseURL: 'http://localhost:5050',
-            baseURL: 'https://chdr.cs.ucf.edu',
+            baseURL: process.env.NEXT_PUBLIC_ELLE_ORIGIN || '',  // same origin as the site
         });
     }
 

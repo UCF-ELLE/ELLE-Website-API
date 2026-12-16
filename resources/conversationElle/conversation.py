@@ -356,6 +356,11 @@ class UserAudio(Resource):
 
         if not message_id or not chatbot_sid or not class_id or not module_id:
             return create_response(False, message="Failed to upload. Missing required parameters.", status_code=400)
+        # These IDs become folder names: only whole numbers may be used
+        try:
+            message_id, chatbot_sid, class_id, module_id = int(message_id), int(chatbot_sid), int(class_id), int(module_id)
+        except (TypeError, ValueError):
+            return create_response(False, message="Failed to upload. IDs must be numbers.", status_code=400)
         if isDuplicateAudioUpload(user_id, message_id):
             return create_response(False, message="User already has uploaded an audio file for this message.", status_code=403)
         
@@ -440,6 +445,11 @@ class UserAudio(Resource):
 
         if not class_id or not message_id or not module_id or not student_id:
             return create_response(False, message="Missing required query parameters.", status_code=400)
+        # These IDs become folder names: only whole numbers may be used
+        try:
+            class_id, message_id, module_id, student_id = int(class_id), int(message_id), int(module_id), int(student_id)
+        except (TypeError, ValueError):
+            return create_response(False, message="IDs must be numbers.", status_code=400)
         if not doesUserMessageExist(message_id):
             return create_response(False, message='invalid message id', status_code=403)
         if not isUserInClass(student_id, class_id):

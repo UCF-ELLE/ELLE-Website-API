@@ -3,8 +3,10 @@ from flask import (
     Flask,
     render_template,
     Response,
+    request,
     send_from_directory,
 )
+import json
 from flask_restful import Api
 from flask_jwt_extended import JWTManager
 from flask_cors import CORS
@@ -184,7 +186,8 @@ from apscheduler.schedulers.background import BackgroundScheduler
 # ===============================================
 
 app = Flask(__name__, static_folder="templates/build", static_url_path="/")
-CORS(app)
+# Browsers may call the API only from the site's own origin (CORS_ORIGINS, comma-separated)
+CORS(app, origins=config.CORS_ORIGINS)
 app.config["MYSQL_DATABASE_USER"] = config.MYSQL_DATABASE_USER
 app.config["MYSQL_DATABASE_PASSWORD"] = config.MYSQL_DATABASE_PASSWORD
 # Change the name of the database to the new database
@@ -196,7 +199,7 @@ app.config["JWT_BLACKLIST_TOKEN_CHECKS"] = [
     "refresh",
 ]  # allow blacklisting for access tokens
 app.config["UPLOAD_FOLDER"] = Path("uploads")  # ??
-app.config["PROPOGATE_EXCEPTIONS"] = True
+app.config["PROPAGATE_EXCEPTIONS"] = True  # was misspelled PROPOGATE, so login errors became 500s
 app.secret_key = config.SECRET_KEY
 app.config["MAIL_SERVER"] = config.SMTP_SERVER
 app.config["MAIL_PORT"] = config.SMTP_PORT
@@ -215,9 +218,9 @@ jwt = JWTManager(app)
 
 
 @jwt.unauthorized_loader
-def unauthorized(self):
-    resp = Response(render_template("build/index.html"), mimetype="text/html")
-    return resp
+def unauthorized(reason):
+    # No or malformed login token. (This used to render a page that does not exist, giving a 500.)
+    return create_response(False, message="Please log in.", status_code=401)
 
 
 @app.errorhandler(404)
@@ -229,8 +232,32 @@ def page_not_found(e):
 # Error handling should still be implemented by devs 
 @app.errorhandler(Exception)
 def on_exception_has_occurred(e):
-    print(f"[API-ERROR] An error has occurred while trying to access an API endpoint. error: {e}")
-    return create_response(False, message="An error has been caught. Valve, please fix.", status_code=500, error=str(e))
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return e
+    # Missing, expired or invalid login tokens are the client's problem, not a server error
+    from flask_jwt_extended.exceptions import JWTExtendedException
+    from jwt.exceptions import PyJWTError
+    if isinstance(e, (JWTExtendedException, PyJWTError)):
+        return create_response(False, message="Please log in again.", status_code=401)
+    app.logger.exception("Unhandled error on %s %s", request.method, request.path)
+    return create_response(False, message=GENERIC_ERROR, status_code=500)
+
+
+GENERIC_ERROR = "Something went wrong on the server. Please try again later."
+
+
+# Many endpoints return the exception text with a 500. Log it, and send the browser a generic message.
+@app.after_request
+def hide_server_errors(response):
+    if response.status_code >= 500 and response.mimetype == "application/json" and not request.path.endswith("/healthz"):
+        app.logger.error("%s %s -> %s: %s", request.method, request.path, response.status_code,
+                         response.get_data(as_text=True)[:2000])
+        response.set_data(json.dumps({"success": False, "message": GENERIC_ERROR, "Error": GENERIC_ERROR}))
+    return response
+
+
+
 
 
 # Given a complex object, this returns the permission group
@@ -250,11 +277,22 @@ def user_identity_lookup(user):
 API_ENDPOINT_PREFIX = "/elleapi/"
 
 
+@app.route(API_ENDPOINT_PREFIX + "healthz")
+def healthz():
+    """Health check for the container: the API is up and the database answers."""
+    try:
+        getFromDB("SELECT 1")
+        return {"status": "ok"}, 200
+    except Exception:
+        app.logger.exception("healthz: database check failed")
+        return {"status": "db unavailable"}, 503
+
+
 @jwt.token_in_blacklist_loader
 def check_if_token_in_blacklist(decrypted_token):
     jti = decrypted_token["jti"]
-    query = f"SELECT * FROM `tokens` WHERE `expired` = '{jti}'"
-    result = getFromDB(query)
+    query = "SELECT * FROM `tokens` WHERE `expired` = %s"
+    result = getFromDB(query, jti)
     if result and result[0]:
         return True
     else:
@@ -463,6 +501,7 @@ api.add_resource(
 )
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port="5050", debug=True)
+    # Local development only. Production runs gunicorn (see deploy/); never enable debug there.
+    app.run(host="127.0.0.1", port=5050, debug=os.getenv("FLASK_DEBUG") == "1")
 
 

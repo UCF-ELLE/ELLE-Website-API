@@ -17,7 +17,7 @@ export default class AuthService {
     public constructor() {
         this.instance = axios.create({
             // baseURL: 'http://localhost:5050',  // Point to Flask backend
-            baseURL: 'https://chdr.cs.ucf.edu',  // Point to Flask backend
+            baseURL: process.env.NEXT_PUBLIC_ELLE_ORIGIN || '',  // same origin as the site; set NEXT_PUBLIC_ELLE_ORIGIN for a separate API host
         });
     }
 
