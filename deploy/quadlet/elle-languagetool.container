@@ -13,6 +13,9 @@ HealthStartPeriod=60s
 
 [Service]
 Restart=always
+# The first start of a new image prepares a copy for this account's user
+# mapping, which took over 90 s (systemd's default limit) on chdr.
+TimeoutStartSec=900
 
 [Install]
 WantedBy=default.target

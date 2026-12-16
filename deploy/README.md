@@ -6,12 +6,9 @@ managed by systemd and started at boot. It replaces the old setup (pm2 running
 the `elle` account's home folder). The layout copies the other CHDR sites
 (VLP, PRINT): see `ucf-cah/docs` for the shared conventions.
 
-> **Status (2026-12-16): rehearsed under Podman** in the `elle-sandbox` VM on
-> humanities (Ubuntu 24.04, Podman 4.9.3, chdr's Apache rules), following this
-> README with the 2026-12-16 production dump and files. Passed: smoke test,
-> reboot with no login, frozen database killed and restarted (about 90 s), all
-> four timers, backup and restore, update and rollback, register, login and
-> logout. Not yet done on chdr itself.
+> **Status (2026-12-16): live on chdr** (cutover 2026-12-16), after a
+> rehearsal in the `elle-sandbox` VM on humanities that followed this README
+> with the production dump and files.
 
 Needs Podman 4.5 or newer (chdr has 4.9.3). The paths assume the dedicated
 account `elle`, with this repository at `~/elle-app` and the files that are not
@@ -101,10 +98,27 @@ inside, mapped to `elle` (`UserNS=keep-id`).
    model's sha256 is
    `87f58d94410b81429268d8389a3d686e6c6bffecf7852772720fbea059cbbb9d`.
 
-7. Build the other images and start everything:
+7. Build the other images and start everything. **On chdr**, the network
+   can't reach languagetool.org or GitHub's container storage (ghcr.io image
+   blobs), so `update.sh languagetool` and the first start of `elle-llm` fail
+   there. Build and pull those two on a machine that can (humanities has
+   Docker), then copy them over:
 
-       ~/elle-app/deploy/update.sh api web languagetool
-       systemctl --user start elle-redis elle-llm
+       # on humanities, in a checkout of this repo
+       cp .containerignore .dockerignore
+       docker build -t localhost/elle-languagetool:current -f deploy/containers/languagetool.Containerfile .
+       rm .dockerignore
+       docker pull ghcr.io/ggml-org/llama.cpp:server-v1.1.0
+       docker save localhost/elle-languagetool:current ghcr.io/ggml-org/llama.cpp:server-v1.1.0 \
+         | gzip -1 | ssh elle@chdr.cs.ucf.edu 'gzip -dc | podman load'
+
+   then on chdr build only `api web`:
+
+
+       ~/elle-app/deploy/update.sh api web languagetool    # chdr: api web
+       systemctl --user start elle-redis elle-languagetool elle-llm
+
+   The first start of each new image can take a few minutes on chdr.
 
 8. Check it:
 
