@@ -1,8 +1,12 @@
 import os
-USER_VOICE_FOLDER = "/home/elle/ELLE-2024-Website-API/user_audio_files/"
+import sys
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+import config
+
+USER_VOICE_FOLDER = config.USER_VOICE_FOLDER
 
 def cleanup_old_combined_useraudio_files():
-    print("hello")
     for class_id in os.listdir(USER_VOICE_FOLDER):
         class_path = os.path.join(USER_VOICE_FOLDER, class_id)
         print(class_path)

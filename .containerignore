@@ -1,0 +1,34 @@
+# Build context filter for deploy/containers/*.Containerfile (context = repo root).
+# Allowlist: ignore everything, then let in only what the images copy.
+*
+
+!__init__.py
+!wsgi.py
+!config.py
+!db.py
+!db_utils.py
+!utils.py
+!exceptions_util.py
+!requirements-prod.txt
+!resources
+!scripts
+!pages
+!templates
+!deploy/containers
+
+# Never into an image: local environments, secrets, caches, data, models.
+**/node_modules
+**/.next
+**/venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+**/*.log
+resources/Qwen*
+resources/qwen*
+templates/public/games/*/*
+!templates/public/games/*/.gitkeep
+templates/public/static/videos
+templates/tsconfig.tsbuildinfo

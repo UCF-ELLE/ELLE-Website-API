@@ -1,0 +1,35 @@
+[Unit]
+Description=ELLE API (Flask, gunicorn)
+After=elle-db.service elle-redis.service
+Wants=elle-db.service elle-redis.service
+
+[Container]
+ContainerName=elle-api
+# Built by deploy/update.sh.
+Image=localhost/elle-api:current
+Network=elle.network
+EnvironmentFile=%h/.config/elle/api.env
+# Same time zone as elle-db and the old server.
+Environment=TZ=America/New_York
+Environment=MYSQL_DATABASE_HOST=elle-db
+Environment=REDIS_HOST=elle-redis
+Environment=REDIS_PORT=6379
+Environment=LANGUAGETOOL_API_URL=http://elle-languagetool:8082/v2/check
+Environment=LLM_COMPLETION_URL=http://elle-llm:8083/completion
+Environment=LLM_CHAT_URL=http://elle-llm:8083/v1/chat/completions
+PublishPort=127.0.0.1:5050:5050
+# Files keep the elle account as owner on the host (container uid 1000 = elle).
+UserNS=keep-id:uid=1000,gid=1000
+# One mount for all five media folders: the app moves files between them with
+# os.rename, which fails across mounts.
+Volume=%h/elle-files/media:/data/media
+# Health: /elleapi/healthz runs SELECT 1 on elle-db. Shown by `podman ps`;
+# nothing restarts on it (it also fails when elle-db is down).
+HealthCmd=["python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:5050/elleapi/healthz', timeout=10)"]
+HealthStartPeriod=60s
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

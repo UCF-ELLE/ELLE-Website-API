@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart the Tito language model
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user restart elle-llm.service

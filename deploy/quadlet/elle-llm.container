@@ -1,0 +1,22 @@
+[Unit]
+Description=ELLE language model for Talking With Tito (llama.cpp server)
+
+[Container]
+ContainerName=elle-llm
+# Pinned on purpose; bump by hand and check Tito still answers.
+Image=ghcr.io/ggml-org/llama.cpp:server-v1.1.0
+Network=elle.network
+Volume=%h/elle-files/models:/models:ro
+# Same model and settings as the old server (TWT/llama.cpp/run-llama.sh).
+Exec=-m /models/Qwen3.5-4B-UD-Q6_K_XL.gguf -c 4096 --host 0.0.0.0 --port 8083 --threads 8 --jinja --chat-template-kwargs '{"enable_thinking":false}'
+# The model is 4.1 GB; leave the rest of the machine to other sites.
+PodmanArgs=--memory=8g --cpus=8
+HealthCmd=["curl","-fsS","-o","/dev/null","http://127.0.0.1:8083/health"]
+HealthStartPeriod=120s
+
+[Service]
+Restart=always
+TimeoutStartSec=600
+
+[Install]
+WantedBy=default.target

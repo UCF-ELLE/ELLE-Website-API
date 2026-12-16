@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up the ELLE database and media
+
+[Service]
+Type=oneshot
+ExecStart=%h/elle-app/deploy/backup.sh

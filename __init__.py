@@ -307,13 +307,13 @@ def index():
 
 @app.route(API_ENDPOINT_PREFIX + "images/<path:path>")
 def images(path):
-    return send_from_directory("images", path)
+    return send_from_directory(config.IMG_UPLOAD_FOLDER, path)
 
 
 
 @app.route(API_ENDPOINT_PREFIX + "audios/<path:path>")
 def audios(path):
-    return send_from_directory("audios", path)
+    return send_from_directory(config.AUD_UPLOAD_FOLDER, path)
 
 
 api.add_resource(UserRegister, API_ENDPOINT_PREFIX + "register")
