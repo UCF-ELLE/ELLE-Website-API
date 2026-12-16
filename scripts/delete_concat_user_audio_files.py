@@ -1,8 +1,10 @@
 import os
-USER_VOICE_FOLDER = "/home/elle/ELLE-2024-Website-API/user_audio_files/"
+
+# The folder the API stores voice files in (config.USER_VOICE_FOLDER). Read
+# straight from config.py's location so this script needs no database settings.
+USER_VOICE_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "user_audio_files")
 
 def cleanup_old_combined_useraudio_files():
-    print("hello")
     for class_id in os.listdir(USER_VOICE_FOLDER):
         class_path = os.path.join(USER_VOICE_FOLDER, class_id)
         print(class_path)

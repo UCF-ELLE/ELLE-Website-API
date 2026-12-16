@@ -3,7 +3,7 @@ from flask import Response, request, jsonify, send_file
 from flask_restful import Resource
 from flask_jwt_extended import jwt_required, get_jwt_identity, get_jwt_claims
 # from .config import free_prompt
-from config import MAX_AUDIO_SIZE_BYTES, MAX_AUDIO_LENGTH_SEC, FREE_CHAT_MODULE
+from config import MAX_AUDIO_SIZE_BYTES, MAX_AUDIO_LENGTH_SEC, FREE_CHAT_MODULE, USER_VOICE_FOLDER
 from utils import create_response, is_ta
 from .database import * 
 from .spacy_service import add_message
@@ -15,8 +15,6 @@ from .utils import *
 from .tito_methods import updateLiveDB, merge_user_audio
 from datetime import datetime
 import traceback
-
-USER_VOICE_FOLDER = "user_audio_files/"
 
 pos_map = {
     'noun': 'NN',

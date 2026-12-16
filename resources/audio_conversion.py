@@ -7,8 +7,7 @@ import os
 from pathlib import Path
 from pydub import AudioSegment
 
-# Audio Folder
-AUDIO_FOLDER = "audios/"
+from config import AUD_UPLOAD_FOLDER as AUDIO_FOLDER
 
 MAX_AUDIO_BYTES = 10_000_000
 

@@ -5,7 +5,10 @@ from pathlib import Path
 curr_path = os.path.abspath(__file__)
 curr_dir = os.path.dirname(curr_path)
 par_dir = str(Path(curr_dir).parent)
-os.chdir(par_dir)
+app_root = str(Path(curr_dir).parent.parent)
+# No os.chdir here: it moved the whole API's working directory to resources/,
+# so relative media paths (images/, audios/, user_audio_files/) pointed at the
+# wrong place. Paths below are absolute instead.
 #model_path = os.path.join(par_dir, "Qwen2.5-7B-Instruct")
 model_path = os.getenv("LLM_COMPLETION_URL", "http://127.0.0.1:8083/completion")
 chat_model_path = os.getenv("LLM_CHAT_URL", "http://127.0.0.1:8083/v1/chat/completions")
@@ -27,12 +30,12 @@ LANGUAGETOOL_API_URL = "https://api.languagetool.org/v2/check"
 
 
 # Reading list of background files
-background_directory = "conversationElle/assets/backgrounds/"
+background_directory = os.path.join(curr_dir, "assets", "backgrounds")
 background_files = os.listdir(background_directory)
 background_files = [f for f in background_files if os.path.isfile(background_directory+'/'+ f) and not '.py' in f]
 
 # Reading list of music files
-music_directory = "../templates/public/TitoAudios"
+music_directory = os.path.join(app_root, "templates", "public", "TitoAudios")
 music_files = os.listdir(music_directory)
 music_files = [f for f in music_files if os.path.isfile(music_directory+'/'+ f) and not '.py' in f]
 

@@ -30,12 +30,14 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "https://chdr.cs.uc
 IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "PNG", "JPEG", "JPG"]
 AUDIO_EXTENSIONS = ["ogg", "wav", "mp3"]
 
-# Path to folders - change accordingly
-TEMP_UPLOAD_FOLDER = "temp_uploads/"
-TEMP_DELETE_FOLDER = "deletes/"
-IMG_UPLOAD_FOLDER = "images/"
-AUD_UPLOAD_FOLDER = "audios/"
-USER_VOICE_FOLDER = "user_audio_files/" # THIS IS FOR TWT ONLY
+# Media folders, as absolute paths under the app folder (this file's folder),
+# so they don't depend on the working directory.
+APP_ROOT = os.path.dirname(os.path.abspath(__file__))
+TEMP_UPLOAD_FOLDER = os.path.join(APP_ROOT, "temp_uploads", "")
+TEMP_DELETE_FOLDER = os.path.join(APP_ROOT, "deletes", "")
+IMG_UPLOAD_FOLDER = os.path.join(APP_ROOT, "images", "")
+AUD_UPLOAD_FOLDER = os.path.join(APP_ROOT, "audios", "")
+USER_VOICE_FOLDER = os.path.join(APP_ROOT, "user_audio_files", "") # THIS IS FOR TWT ONLY
 # That path to append to the URL so that the media is accessible publicly
 # e.g. https://chdr.cs.ucf.edu/images/[FILE_NAME]
 IMG_RETRIEVE_FOLDER = "/images/"
