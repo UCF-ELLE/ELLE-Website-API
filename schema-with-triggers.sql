@@ -1287,6 +1287,42 @@ CREATE TABLE `user_preferences` (
   CONSTRAINT `userID_preferences` FOREIGN KEY (`userID`) REFERENCES `user` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=578 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
+-- challenges and friendships: in production (resources/challenges.py,
+-- resources/friendships.py) but missing from this file until 2026-12-16.
+
+CREATE TABLE `challenges` (
+  `challenge_id` int NOT NULL AUTO_INCREMENT,
+  `sender_id` int NOT NULL,
+  `receiver_id` int NOT NULL,
+  `winner_id` int DEFAULT NULL,
+  `game_type` enum('belletro','virtuelle') NOT NULL,
+  `challenge_type` enum('cumulative','high score','duel') NOT NULL,
+  `status` enum('pending','active','complete_unviewed','complete_sender','complete_receiver','complete') NOT NULL DEFAULT 'pending',
+  `sender_score` int DEFAULT '-1',
+  `receiver_score` int DEFAULT '-1',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  `end_time` datetime NOT NULL,
+  PRIMARY KEY (`challenge_id`),
+  KEY `fk_challenge_sender` (`sender_id`),
+  KEY `fk_challenge_receiver` (`receiver_id`),
+  KEY `fk_challenge_winner` (`winner_id`),
+  CONSTRAINT `fk_challenge_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `user` (`userID`),
+  CONSTRAINT `fk_challenge_sender` FOREIGN KEY (`sender_id`) REFERENCES `user` (`userID`),
+  CONSTRAINT `fk_challenge_winner` FOREIGN KEY (`winner_id`) REFERENCES `user` (`userID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE `friendships` (
+  `friendship_id` int NOT NULL AUTO_INCREMENT,
+  `requester_id` int NOT NULL,
+  `addressee_id` int NOT NULL,
+  `status` enum('Accepted','Declined','Pending') NOT NULL DEFAULT 'Pending',
+  PRIMARY KEY (`friendship_id`),
+  KEY `fk_requester` (`requester_id`),
+  KEY `fk_addressee` (`addressee_id`),
+  CONSTRAINT `fk_addressee` FOREIGN KEY (`addressee_id`) REFERENCES `user` (`userID`),
+  CONSTRAINT `fk_requester` FOREIGN KEY (`requester_id`) REFERENCES `user` (`userID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
