@@ -6,10 +6,12 @@ managed by systemd and started at boot. It replaces the old setup (pm2 running
 the `elle` account's home folder). The layout copies the other CHDR sites
 (VLP, PRINT): see `ucf-cah/docs` for the shared conventions.
 
-> **Status (2026-12-16): not yet rehearsed under Podman.** The images build
-> and were tried with Docker on humanities. The quadlet units, rootless
-> Podman 4.9.3, the timers and the cutover itself are rehearsed in a VM next.
-> Fix this README wherever the rehearsal shows it's wrong.
+> **Status (2026-12-16): rehearsed under Podman** in the `elle-sandbox` VM on
+> humanities (Ubuntu 24.04, Podman 4.9.3, chdr's Apache rules), following this
+> README with the 2026-12-16 production dump and files. Passed: smoke test,
+> reboot with no login, frozen database killed and restarted (about 90 s), all
+> four timers, backup and restore, update and rollback, register, login and
+> logout. Not yet done on chdr itself.
 
 Needs Podman 4.5 or newer (chdr has 4.9.3). The paths assume the dedicated
 account `elle`, with this repository at `~/elle-app` and the files that are not
