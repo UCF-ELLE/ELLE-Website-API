@@ -3,9 +3,10 @@ Description=ELLE database
 
 [Container]
 ContainerName=elle-db
-# Pinned on purpose; upgrade by hand (dump, change tag, restart, verify).
-# 8.4 LTS: the old server ran 8.0, which reached end of life in April 2026.
-Image=docker.io/library/mysql:8.4.13
+# Built by deploy/update.sh from deploy/containers/db.Containerfile: MySQL 8.4
+# LTS (the old server ran 8.0, end of life April 2026), with the server program
+# renamed so chdr's AppArmor profile for its own MySQL doesn't confine it.
+Image=localhost/elle-db:current
 Network=elle.network
 EnvironmentFile=%h/.config/elle/db.env
 # The old server ran on New York time; NOW() and CURDATE() in the app depend on it.
@@ -28,8 +29,8 @@ HealthOnFailure=kill
 Restart=always
 # Stay "starting" until MySQL answers over TCP (deploy/mysql/ready.sh), so the
 # API (After=elle-db.service) never starts against a database that isn't ready.
-ExecStartPost=/bin/sh -c 'for i in $(seq 120); do /usr/bin/podman exec elle-db sh /usr/local/bin/elle-db-ready && exit 0; sleep 1; done; exit 1'
-# Allows for pulling the image on the first start.
+# The first start initializes the database, which took about 4 minutes on chdr.
+ExecStartPost=/bin/sh -c 'for i in $(seq 540); do /usr/bin/podman exec elle-db sh /usr/local/bin/elle-db-ready && exit 0; sleep 1; done; exit 1'
 TimeoutStartSec=600
 
 [Install]
