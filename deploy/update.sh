@@ -2,10 +2,10 @@
 # Rebuilds the ELLE images from this checkout and restarts them, keeping the
 # previous images for rollback. The database and media are not touched.
 #
-# Usage: deploy/update.sh [api|web|languagetool ...]    (default: api web)
+# Usage: deploy/update.sh [api|web|languagetool|db ...]    (default: api web)
 #
-# languagetool changes only when its Containerfile does; build it on the first
-# deployment and after such a change.
+# languagetool and db change only when their Containerfiles do; build them on
+# the first deployment and after such a change. Back up before rebuilding db.
 
 set -eu
 
@@ -15,8 +15,8 @@ services=${*:-api web}
 
 for s in $services; do
   case $s in
-    api|web|languagetool) ;;
-    *) echo "Unknown service $s (use api, web or languagetool)." >&2; exit 1 ;;
+    api|web|languagetool|db) ;;
+    *) echo "Unknown service $s (use api, web, languagetool or db)." >&2; exit 1 ;;
   esac
   img=localhost/elle-$s
   if podman image exists "$img:current"; then

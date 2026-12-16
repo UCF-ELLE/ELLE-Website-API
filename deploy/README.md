@@ -20,7 +20,7 @@ boundary: nobody else logs in as `elle`, and its password is locked.
 | --- | --- | --- | --- |
 | `elle-web` (Next.js) | `/elle` | `127.0.0.1:3001` | `~/elle-files/games`, `~/elle-files/videos` (read-only) |
 | `elle-api` (Flask, gunicorn) | `/elleapi` | `127.0.0.1:5050` | `~/elle-files/media` (`images`, `audios`, `user_audio_files`, `temp_uploads`, `deletes`) |
-| `elle-db` (MySQL 8.4) | database | none (network `elle-net` only) | volume `elle-db-data` |
+| `elle-db` (MySQL 8.4, see `containers/db.Containerfile`) | database | none (network `elle-net` only) | volume `elle-db-data` |
 | `elle-redis` | cache for the API | none | none (memory only) |
 | `elle-languagetool` | grammar check and language detection for Talking With Tito | none | none |
 | `elle-llm` (llama.cpp) | Tito's replies (Qwen3.5-4B, CPU) | none | `~/elle-files/models` (read-only) |
@@ -72,11 +72,12 @@ inside, mapped to `elle` (`UserNS=keep-id`).
    `SMTP_PORT`, `SMTP_USERNAME` and `SMTP_PASSWORD` if password-reset mail is
    needed (the old server's mail relay was down).
 
-4. Install the units (this also creates `~/elle-files/*`), then start the
-   database:
+4. Install the units (this also creates `~/elle-files/*`), then build the
+   database image and start the database (`update.sh db` starts it; the first
+   start takes a few minutes while MySQL initializes):
 
        ~/elle-app/deploy/install.sh
-       systemctl --user start elle-db.service
+       ~/elle-app/deploy/update.sh db
 
 5. Load the data, then bring the schema up to date with every file in
    `db/migrations` that the dump predates, oldest first:
@@ -98,7 +99,7 @@ inside, mapped to `elle` (`UserNS=keep-id`).
    model's sha256 is
    `87f58d94410b81429268d8389a3d686e6c6bffecf7852772720fbea059cbbb9d`.
 
-7. Build the images and start everything:
+7. Build the other images and start everything:
 
        ~/elle-app/deploy/update.sh api web languagetool
        systemctl --user start elle-redis elle-llm
