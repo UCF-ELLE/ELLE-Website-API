@@ -30,6 +30,8 @@ class Modules(Resource):
             return errorMessage("Invalid user"), 401
 
         is_pasta = request.args.get("isPasta", None)
+        # Only 0 or 1 may reach the query
+        is_pasta = 1 if str(is_pasta).lower() in ("1", "true") else 0
 
         if permission == "su":
             query = """
@@ -37,11 +39,8 @@ class Modules(Resource):
                 LEFT JOIN `group_module` ON `module`.`moduleID` = `group_module`.`moduleID` 
                 LEFT JOIN `group_user` ON `group_module`.`groupID` = `group_user`.`groupID` 
                 """
-            if is_pasta:
-                query += f" WHERE `module`.`isPastaModule` = {is_pasta}"
-            else:
-                query += " WHERE `module`.`isPastaModule` = 0"
-            result = getFromDB(query)
+            query += " WHERE `module`.`isPastaModule` = %s"
+            result = getFromDB(query, (is_pasta,))  # a tuple: a bare 0 would be treated as "no parameters"
         else:
             query = """
                     SELECT DISTINCT `module`.* FROM `module` 
@@ -49,11 +48,8 @@ class Modules(Resource):
                     INNER JOIN `group_user` ON `group_module`.`groupID` = `group_user`.`groupID` 
                     WHERE `group_user`.`userID`=%s
                     """
-            if is_pasta:
-                query += f" AND `module`.`isPastaModule` = {is_pasta}"
-            else:
-                query += " AND `module`.`isPastaModule` = 0"
-            result = getFromDB(query, user_id)
+            query += " AND `module`.`isPastaModule` = %s"
+            result = getFromDB(query, (user_id, is_pasta))
 
         modules = []
         for row in result:

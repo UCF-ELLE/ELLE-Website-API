@@ -14,7 +14,7 @@ import axios from 'axios';
 // };
 
 // CHDR: session management, permission checks, analytics (validates against real CHDR DB)
-export const ELLE_URL = 'https://chdr.cs.ucf.edu/elleapi';
+export const ELLE_URL = `${process.env.NEXT_PUBLIC_ELLE_ORIGIN || ''}/elleapi`;  // same origin as the site
 // LOCAL: ONLY sendMessage -> local Flask -> local llama.cpp (for local testing)
 export const LOCAL_URL = 'http://localhost:5050/elleapi';
 

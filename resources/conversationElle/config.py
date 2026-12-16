@@ -7,8 +7,8 @@ curr_dir = os.path.dirname(curr_path)
 par_dir = str(Path(curr_dir).parent)
 os.chdir(par_dir)
 #model_path = os.path.join(par_dir, "Qwen2.5-7B-Instruct")
-model_path = "http://127.0.0.1:8083/completion"
-chat_model_path = "http://127.0.0.1:8083/v1/chat/completions"
+model_path = os.getenv("LLM_COMPLETION_URL", "http://127.0.0.1:8083/completion")
+chat_model_path = os.getenv("LLM_CHAT_URL", "http://127.0.0.1:8083/v1/chat/completions")
 #device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 # Using external LLM server, no local device needed
 device = "cpu"
