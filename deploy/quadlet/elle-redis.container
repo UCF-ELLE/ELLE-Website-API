@@ -11,6 +11,13 @@ HealthCmd=["redis-cli","ping"]
 
 [Service]
 Restart=always
+# Podman 4.9 rootless: if every container on this site's network stops at
+# once, an immediate restart can race the network's teardown ("failed to mount
+# runtime directory for rootless netns") and systemd gives up after 5 quick
+# failures. Waiting 10 s avoids it (reproduced and tested in the RICHES sandbox,
+# 2026-12-17). Recovery if it happens anyway: ucf-cah/docs,
+# cah-research/container-standards.md, "Restarts".
+RestartSec=10
 
 [Install]
 WantedBy=default.target
