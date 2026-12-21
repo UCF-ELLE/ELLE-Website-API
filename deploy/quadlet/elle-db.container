@@ -14,16 +14,18 @@ Environment=TZ=America/New_York
 Volume=elle-db-data:/var/lib/mysql
 Volume=%h/elle-app/deploy/mysql/elle.cnf:/etc/mysql/conf.d/elle.cnf:ro
 Volume=%h/elle-app/deploy/mysql/ready.sh:/usr/local/bin/elle-db-ready:ro
-# Liveness: does mysqld answer at all? If not for 3 checks in a row (about 2 min),
-# Podman kills the container and Restart=always starts it again. No login:
-# mysqladmin ping counts "access denied" as alive. --connect-timeout bounds the
-# check, because Podman 4.9 does not enforce HealthTimeout.
+# Health: does mysqld answer at all? Shown by `podman ps`; nothing restarts on
+# it. It used to kill the container (HealthOnFailure=kill), but when chdr's disk
+# stalls, Podman itself is too slow to run the check, so healthy databases were
+# killed: 13 restarts in 5 days, some of which left dead elle-db addresses in
+# Podman's DNS (see "Checking on it" in deploy/README.md). If mysqld crashes,
+# Restart=always still starts it again. No login: mysqladmin ping counts
+# "access denied" as alive.
 HealthCmd=["mysqladmin","--connect-timeout=5","ping","--silent"]
 HealthInterval=30s
 HealthTimeout=10s
 HealthRetries=3
 HealthStartPeriod=300s
-HealthOnFailure=kill
 
 [Service]
 Restart=always

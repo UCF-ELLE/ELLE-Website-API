@@ -1,6 +1,11 @@
 [Unit]
 Description=Weekly ELLE backup copy to /backups (for tape)
+# After a failure, try again every 10 minutes, up to 3 more times.
+StartLimitIntervalSec=3h
+StartLimitBurst=4
 
 [Service]
 Type=oneshot
+Restart=on-failure
+RestartSec=10min
 ExecStart=%h/elle-app/deploy/weekly-backup.sh

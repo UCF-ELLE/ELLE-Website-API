@@ -1,6 +1,11 @@
 [Unit]
 Description=Back up the ELLE database and media
+# After a failure, try again every 10 minutes, up to 3 more times.
+StartLimitIntervalSec=3h
+StartLimitBurst=4
 
 [Service]
 Type=oneshot
+Restart=on-failure
+RestartSec=10min
 ExecStart=%h/elle-app/deploy/backup.sh
