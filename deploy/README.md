@@ -154,7 +154,8 @@ its public files when it starts).
 | `elle-llm-restart.timer` | daily 02:00 | restarts `elle-llm`, as the old server did, because the model server's cache fills up |
 
 All run up to 15 minutes late on purpose. `systemctl --user list-timers` shows
-them; `journalctl --user -u elle-backup` shows a job's output.
+them; `journalctl --user -u elle-backup` shows a job's output. A failed backup is
+tried again every 10 minutes, up to 3 more times.
 
 ## Backups
 
@@ -187,9 +188,23 @@ To restore media:
     podman ps                       # health shows in STATUS
     journalctl --user -u elle-api -f
 
-Health checks follow the CHDR container policy: `elle-db` is killed and
-restarted if MySQL stops answering for about 2 minutes; the others only report
-their health in `podman ps`.
+Health checks only report, in `podman ps`; nothing restarts on them. `elle-db`
+used to be killed when its check failed, but the check also fails when chdr's
+disk stalls, so healthy databases were killed. A container whose program exits
+is still restarted by systemd. If `elle-db` stays unhealthy while the others are
+healthy, look at `journalctl --user -u elle-db`, then
+`systemctl --user restart elle-db`.
+
+**If the API is very slow** (every request takes several seconds), run the smoke
+test. If it says a container has more than one address in Podman's DNS, entries
+of removed containers were left behind. This removes them without a restart:
+
+    f=$XDG_RUNTIME_DIR/containers/networks/aardvark-dns/elle-net
+    cp "$f" ~/elle-net-dns.before
+    { head -n 1 "$f"; podman ps -q --no-trunc | grep -Ff - "$f"; } > ~/elle-net-dns.new
+    cat ~/elle-net-dns.new        # the first line, then one line per running container
+    cat ~/elle-net-dns.new > "$f"
+    pkill -HUP -u "$(id -un)" aardvark-dns
 
 `elle-llm` is limited to 8 CPUs and 8 GB of memory, and `elle-languagetool` to
 2 CPUs and 2 GB, so Tito can't starve the other sites on chdr.

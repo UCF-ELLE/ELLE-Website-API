@@ -51,6 +51,12 @@ check "API reaches the Tito model" 200 "$(in_api '
 import requests
 print(requests.get("http://elle-llm:8083/health", timeout=30).status_code)')"
 
+# More than one address means Podman's DNS kept entries of removed containers.
+# Each dead one can add about 3 s per connection (see deploy/README.md).
+for c in elle-db elle-redis elle-languagetool elle-llm; do
+  check "$c has one address in Podman's DNS" 1 "$(in_api "import socket; print(len(socket.gethostbyname_ex('$c')[2]))")"
+done
+
 echo
 [ "$fails" -eq 0 ] && echo "All checks passed." || echo "$fails check(s) failed."
 exit "$fails"
